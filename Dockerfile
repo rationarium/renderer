@@ -125,6 +125,9 @@ COPY --from=builder /usr/app /usr/app
 # --build-arg. Convention: all LT-deployed services accept --build-arg VERSION=.
 ARG VERSION=unknown
 ENV VERSION=${VERSION}
+# Full commit SHA (`git rev-parse HEAD`), reported on /health as sha.
+ARG GIT_SHA=unknown
+ENV GIT_SHA=${GIT_SHA}
 
 EXPOSE 3000
 

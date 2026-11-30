@@ -3,7 +3,7 @@ use strict;
 use warnings;
 
 use Exporter 'import';
-our @EXPORT_OK = qw(pg_version renderer_version renderer_release);
+our @EXPORT_OK = qw(pg_version renderer_version renderer_sha renderer_release);
 
 # PG version: PGcore sets $ENV{PG_VERSION} at module load from lib/PG/VERSION.
 # 'unknown' before PGcore is loaded, which shouldn't happen in request paths
@@ -15,6 +15,13 @@ sub pg_version { return $ENV{PG_VERSION} // 'unknown' }
 # commit — and is what audit, telemetry, and federation registration report as
 # the provenance of the running code. Falls back to 'unknown'.
 sub renderer_version { return $ENV{VERSION} // 'unknown' }
+
+# Full commit SHA, baked at build from GIT_SHA. `git describe` on an exactly
+# tagged commit is the bare tag and names no commit; this always does.
+sub renderer_sha {
+	my $s = $ENV{GIT_SHA};
+	return (defined $s && length $s) ? $s : 'unknown';
+}
 
 # Release label (LTC-078): named at promote and injected at runtime via
 # RELEASE_VERSION on the task def. Deploy is ecrpromote (retag, no rebuild), so

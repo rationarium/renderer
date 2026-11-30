@@ -44,6 +44,21 @@ subtest 'health 200 when private/ exists' => sub {
 		->json_has('/pg_version')->json_has('/renderer_version');
 };
 
+subtest 'health reports the baked sha beside describe and release' => sub {
+	my $sha = '45f9157' . ('0' x 33);
+	local $ENV{VERSION}         = 'v2.21.3';
+	local $ENV{GIT_SHA}         = $sha;
+	local $ENV{RELEASE_VERSION} = 'v2.21.3';
+	$t->get_ok('/health')->status_is(200)->json_is('/sha' => $sha)->json_is('/commit' => 'v2.21.3')
+		->json_is('/release' => 'v2.21.3')->json_is('/renderer_version' => 'v2.21.3');
+};
+
+subtest 'health sha is unknown when not baked' => sub {
+	local $ENV{GIT_SHA};
+	delete $ENV{GIT_SHA};
+	$t->get_ok('/health')->status_is(200)->json_is('/sha' => 'unknown');
+};
+
 subtest 'health 503 when private/ missing' => sub {
 	# Temporarily rename private/ away
 	my $backup = "${private_dir}_backup_$$";
