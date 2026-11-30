@@ -49,7 +49,7 @@ subtest 'health reports the baked sha beside describe and release' => sub {
 	local $ENV{VERSION}         = 'v2.21.3';
 	local $ENV{GIT_SHA}         = $sha;
 	local $ENV{RELEASE_VERSION} = 'v2.21.3';
-	$t->get_ok('/health')->status_is(200)->json_is('/sha' => $sha)->json_is('/commit' => 'v2.21.3')
+	$t->get_ok('/health')->status_is(200)->json_is('/sha' => $sha)->json_is('/describe' => 'v2.21.3')
 		->json_is('/release' => 'v2.21.3')->json_is('/renderer_version' => 'v2.21.3');
 };
 
