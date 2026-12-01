@@ -158,6 +158,7 @@ sub _configure_urls ($self) {
 	$hyp->{spare}            = $ENV{HYPNOTOAD_SPARE} + 0            if $ENV{HYPNOTOAD_SPARE};
 	$hyp->{clients}          = $ENV{HYPNOTOAD_CLIENTS} + 0          if $ENV{HYPNOTOAD_CLIENTS};
 	$hyp->{graceful_timeout} = $ENV{HYPNOTOAD_GRACEFUL_TIMEOUT} + 0 if $ENV{HYPNOTOAD_GRACEFUL_TIMEOUT};
+	$hyp->{pid_file}         = $ENV{HYPNOTOAD_PID_FILE}             if $ENV{HYPNOTOAD_PID_FILE};
 
 	configureURLs();
 
