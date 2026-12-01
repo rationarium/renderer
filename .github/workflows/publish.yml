@@ -1,0 +1,69 @@
+name: Publish images
+
+# Publishes ghcr.io/<owner>/renderer for develop and v* tags, in two variants:
+# the standard image (:develop, :v2.21.3) and the GAPPED one, without dvipng or
+# ImageMagick (:develop-gapped, :v2.21.3-gapped). Each carries the version,
+# commit and PG checkout that /health reports.
+
+on:
+  push:
+    branches: [develop]
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - suffix: ''
+            gapped: ''
+          - suffix: '-gapped'
+            gapped: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Version and PG identity
+        id: meta
+        run: |
+          git -C lib/PG fetch --tags --quiet
+          {
+            echo "version=$(git describe --always --dirty --abbrev=8 --tags)"
+            echo "sha=$(git rev-parse HEAD)"
+            echo "pg_describe=$(git -C lib/PG describe --tags --always --abbrev=8)"
+            echo "pg_sha=$(git -C lib/PG rev-parse HEAD)"
+            echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/renderer"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.image }}:${{ github.ref_name }}${{ matrix.suffix }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          build-args: |
+            GAPPED=${{ matrix.gapped }}
+            VERSION=${{ steps.meta.outputs.version }}
+            GIT_SHA=${{ steps.meta.outputs.sha }}
+            PG_DESCRIBE=${{ steps.meta.outputs.pg_describe }}
+            PG_SHA=${{ steps.meta.outputs.pg_sha }}
+          cache-from: type=gha,scope=renderer${{ matrix.suffix }}
+          cache-to: type=gha,mode=max,scope=renderer${{ matrix.suffix }}
