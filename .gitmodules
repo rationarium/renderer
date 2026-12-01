@@ -1,4 +1,4 @@
 [submodule "lib/PG"]
 	path = lib/PG
-	url = https://github.com/drdrew42/pg.git
+	url = https://github.com/rationarium/pg.git
 	branch = envir-inject-on-2.21

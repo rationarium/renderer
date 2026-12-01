@@ -399,6 +399,8 @@ sub _register_routes ($self) {
 					status           => $ok ? 'ok' : 'error',
 					service          => 'Renderer',
 					pg_version       => Renderer::Version::pg_version(),
+					pg_describe      => Renderer::Version::pg_describe(),
+					pg_sha           => Renderer::Version::pg_sha(),
 					renderer_version => $release // $describe,
 					describe         => $describe,
 					sha              => Renderer::Version::renderer_sha(),

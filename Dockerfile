@@ -128,6 +128,13 @@ ENV VERSION=${VERSION}
 # Full commit SHA (`git rev-parse HEAD`), reported on /health as sha.
 ARG GIT_SHA=unknown
 ENV GIT_SHA=${GIT_SHA}
+# PG checkout identity: `git -C lib/PG describe --tags --always --abbrev=8` and
+# `git -C lib/PG rev-parse HEAD` on the build host. Reported on /health as pg_describe
+# and pg_sha.
+ARG PG_DESCRIBE=unknown
+ENV PG_DESCRIBE=${PG_DESCRIBE}
+ARG PG_SHA=unknown
+ENV PG_SHA=${PG_SHA}
 
 EXPOSE 3000
 

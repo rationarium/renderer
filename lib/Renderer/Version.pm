@@ -3,12 +3,22 @@ use strict;
 use warnings;
 
 use Exporter 'import';
-our @EXPORT_OK = qw(pg_version renderer_version renderer_sha renderer_release);
+our @EXPORT_OK = qw(pg_version pg_describe pg_sha renderer_version renderer_sha renderer_release);
 
 # PG version: PGcore sets $ENV{PG_VERSION} at module load from lib/PG/VERSION.
 # 'unknown' before PGcore is loaded, which shouldn't happen in request paths
 # but is defensible as a cold-start value.
 sub pg_version { return $ENV{PG_VERSION} // 'unknown' }
+
+# PG checkout identity, baked at build from PG_DESCRIBE and PG_SHA. pg_version names
+# only the release; these name the exact commit, hotfixes and local commits included.
+sub pg_describe { return _baked($ENV{PG_DESCRIBE}) }
+sub pg_sha      { return _baked($ENV{PG_SHA}) }
+
+sub _baked {
+	my $v = shift;
+	return (defined $v && length $v) ? $v : 'unknown';
+}
 
 # Renderer version: no built-in $VERSION; deployments set it via env from
 # `git describe` at build (baked). This is the BUILD identity — the exact

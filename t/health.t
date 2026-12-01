@@ -59,6 +59,20 @@ subtest 'health sha is unknown when not baked' => sub {
 	$t->get_ok('/health')->status_is(200)->json_is('/sha' => 'unknown');
 };
 
+subtest 'health reports the baked PG describe and sha' => sub {
+	my $sha = 'b56a323d' . ('0' x 32);
+	local $ENV{PG_DESCRIBE} = 'PG-2.21-28-gb56a323d';
+	local $ENV{PG_SHA}      = $sha;
+	$t->get_ok('/health')->status_is(200)->json_is('/pg_describe' => 'PG-2.21-28-gb56a323d')
+		->json_is('/pg_sha' => $sha);
+};
+
+subtest 'health PG describe and sha are unknown when not baked' => sub {
+	local $ENV{PG_DESCRIBE} = '';
+	delete $ENV{PG_SHA};
+	$t->get_ok('/health')->status_is(200)->json_is('/pg_describe' => 'unknown')->json_is('/pg_sha' => 'unknown');
+};
+
 subtest 'health 503 when private/ missing' => sub {
 	# Temporarily rename private/ away
 	my $backup = "${private_dir}_backup_$$";
