@@ -70,10 +70,8 @@ sub init {
 			_spew($key_file, $PRIVATE_KEY);
 			chmod 0600, $key_file;
 			_spew($pub_file, $PUBLIC_KEY);
-			$log->info("generated new keypair");
-			$log->info("to share across fleet, store in Secrets Manager:");
-			$log->info("  public_key:  " . encode_base64($PUBLIC_KEY,  ''));
-			$log->info("  private_key: " . encode_base64($PRIVATE_KEY, ''));
+			$log->info("generated new keypair in $identity_dir");
+			$log->info("  public_key:  " . encode_base64($PUBLIC_KEY, ''));
 		};
 		if ($@) {
 			$log->error("cannot generate keypair: $@");
