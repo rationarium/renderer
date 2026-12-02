@@ -47,6 +47,9 @@ sub render_in_subprocess ($r_source, $inputs_ref, $log_id, $log) {
 	my $start = time;
 
 	return Mojo::IOLoop->subprocess->run_p(sub {
+		# RENDER_TIMEOUT (seconds) bounds PG's own alarm. Keep it below hypnotoad's
+		# inactivity_timeout, which closes the client connection of a longer render.
+		$WeBWorK::PG::TIMEOUT = $ENV{RENDER_TIMEOUT} if ($ENV{RENDER_TIMEOUT} // '') =~ /^[1-9]\d*$/;
 		return WeBWorK::RenderProblem::process_pg_file($r_source, $inputs_ref);
 	})->then(sub ($json) {
 		my $duration_ms = sprintf("%.1f", (time - $start) * 1000);
