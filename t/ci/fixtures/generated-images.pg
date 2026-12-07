@@ -1,0 +1,30 @@
+## One image from each of PG's generators: TikZ to SVG (latex, dvisvgm),
+## Plots through TikZ to PNG (pdflatex, convert), and a GD graph. Rendered with
+## displayMode=images, the math adds equation images (latex, dvipng).
+DOCUMENT();
+loadMacros('PGstandard.pl', 'PGML.pl', 'PGtikz.pl', 'PGgraphmacros.pl', 'plots.pl');
+
+$tikz = createTikZImage();
+$tikz->tikzLibraries('arrows.meta');
+$tikz->BEGIN_TIKZ
+\draw[-{Stealth}] (-2,0) -- (2,0);
+\draw[-{Stealth}] (0,-2) -- (0,2);
+\draw[blue, thick] (0,0) circle (1.5) node[above right] {\(x^2 + y^2 = r^2\)};
+END_TIKZ
+
+$plot = Plot(xmin => -3, xmax => 3, ymin => -3, ymax => 3);
+$plot->image_type('tikz', 'png');
+$plot->add_function('x^2 - 2', 'x', -2, 2, color => 'blue', name => 'f', fill => 'xaxis', fill_opacity => 0.2);
+
+$graph = init_graph(-3, -3, 3, 3, axes => [ 0, 0 ], size => [ 200, 200 ]);
+add_functions($graph, 'x^2 - 2 for x in <-2,2> using color:blue and weight:2');
+
+BEGIN_PGML
+[@ image($tikz,  width => 200) @]*
+[@ image($plot,  width => 200) @]*
+[@ image($graph, width => 200) @]*
+
+Evaluate [`\int_0^1 \frac{x^2}{\sqrt{1 + x^3}}\,dx`].
+END_PGML
+
+ENDDOCUMENT();

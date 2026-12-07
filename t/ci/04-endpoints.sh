@@ -76,4 +76,36 @@ TIMEOUT_STATUS=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
     "${BASE_URL}/timeout" 2>/dev/null)
 assert_eq "$TIMEOUT_STATUS" "200" "/timeout responds 200 after delay"
 
+# ── Generated images ─────────────────────────────────────────
+
+# PG writes each generated image to the rendering host's tmp/ and the page
+# carries it inline. One fixture exercises every generator: TikZ (latex,
+# dvisvgm), Plots through TikZ (pdflatex, convert), GD, and with
+# displayMode=images the equation images (latex, dvipng). A missing program
+# leaves an <img> pointing at a file that was never written.
+GEN_FIXTURE="$SCRIPT_DIR/fixtures/generated-images.pg"
+for MODE in MathJax images; do
+    GEN_HTML=$(curl -s --max-time 120 -X POST \
+        --data-urlencode "problemSource@${GEN_FIXTURE}" \
+        --data-urlencode "problemSeed=1" \
+        --data-urlencode "outputFormat=classic" \
+        --data-urlencode "displayMode=${MODE}" \
+        "${BASE_URL}/render-api" 2>/dev/null || true)
+    SVG_COUNT=$({ grep -o 'src="data:image/svg+xml;base64,' <<<"$GEN_HTML" || true; } | wc -l | tr -d ' ')
+    PNG_COUNT=$({ grep -o 'src="data:image/png;base64,' <<<"$GEN_HTML" || true; } | wc -l | tr -d ' ')
+    TMP_COUNT=$({ grep -o 'pg_files/tmp/' <<<"$GEN_HTML" || true; } | wc -l | tr -d ' ')
+    PNG_WANT=2
+    [[ "$MODE" == "images" ]] && PNG_WANT=3
+    assert_eq "$SVG_COUNT" "1" "$MODE: TikZ image generated and inline as SVG"
+    (( ++_TOTAL ))
+    if (( PNG_COUNT >= PNG_WANT )); then
+        (( ++_PASS ))
+        printf "${GREEN}ok %d${NC} - %s: %s PNG images generated and inline (want >= %s)\n" "$_TOTAL" "$MODE" "$PNG_COUNT" "$PNG_WANT"
+    else
+        (( ++_FAIL ))
+        printf "${RED}not ok %d${NC} - %s: %s PNG images inline, want >= %s\n" "$_TOTAL" "$MODE" "$PNG_COUNT" "$PNG_WANT"
+    fi
+    assert_eq "$TMP_COUNT" "0" "$MODE: no image left pointing at pg_files/tmp"
+done
+
 summary "endpoint tests"

@@ -14,14 +14,6 @@ RUN apt-get update \
     make \
     curl \
     dvipng \
-    dvisvgm \
-    pdf2svg \
-    preview-latex-style \
-    texlive \
-    texlive-latex-extra \
-    texlive-plain-generic \
-    texlive-science \
-    texlive-xetex \
     openssl \
     libc-dev \
     cpanminus \
@@ -80,13 +72,17 @@ WORKDIR /usr/app
 ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=America/New_York
 
+# LaTeX for PG's TikZ, LaTeX and equation images: the standalone and article
+# classes, xcolor, tikz and pgfplots with their libraries, amsmath/amsfonts,
+# preview, and dvisvgm for SVG output.
 # GAPPED=1 builds the image without image-conversion binaries (dvipng,
-# ImageMagick); GD-drawn graphs still render. The build fails if any of them,
-# or LaTeX, is on the path.
+# ImageMagick, dvisvgm) or LaTeX; GD-drawn graphs still render. The build
+# fails if any of them is on the path.
 ARG GAPPED=
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --no-install-suggests \
-    $( [ -n "$GAPPED" ] || echo dvipng imagemagick ) \
+    $( [ -n "$GAPPED" ] || echo dvipng imagemagick dvisvgm preview-latex-style \
+        texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-pictures ) \
     apt-utils \
     curl \
     openssl \
@@ -114,7 +110,7 @@ RUN apt-get update \
     && apt-get clean \
     && rm -fr /var/lib/apt/lists/* /tmp/* \
     && if [ -n "$GAPPED" ]; then \
-        for b in convert magick dvipng latex pdflatex xelatex; do \
+        for b in convert magick dvipng dvisvgm latex pdflatex xelatex; do \
             if command -v "$b"; then echo "GAPPED image has $b" >&2; exit 1; fi; \
         done; \
     fi

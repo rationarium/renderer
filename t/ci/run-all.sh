@@ -128,7 +128,8 @@ else
 fi
 
 # ── Integration Test Suite (gating — WW3-R53) ────────────────
-# 04-endpoints is an HTTP-boundary smoke — MathJax route, /timeout, and the
+# 04-endpoints is an HTTP-boundary smoke — MathJax route, /timeout, generated
+# images from every PG generator (TikZ, Plots, GD, equation images), and the
 # status codes for a missing problem / malformed JWT — with no equivalent in the
 # Perl layer, so it gates: a failure blocks. The former 01-smoke render-parity
 # suite was retired (WW3-R53): it duplicated the Perl t/*.t render/JWT coverage,

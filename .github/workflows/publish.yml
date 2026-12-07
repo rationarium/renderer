@@ -1,8 +1,8 @@
 name: Publish images
 
 # Publishes ghcr.io/<owner>/renderer for develop and v* tags, in two variants:
-# the standard image (:develop, :v2.21.3) and the GAPPED one, without dvipng or
-# ImageMagick (:develop-gapped, :v2.21.3-gapped). Each carries the version,
+# the standard image (:develop, :v2.21.3) and the GAPPED one, without LaTeX,
+# dvisvgm, dvipng or ImageMagick (:develop-gapped, :v2.21.3-gapped). Each carries the version,
 # commit and PG checkout that /health reports.
 
 on:
