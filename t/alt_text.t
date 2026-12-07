@@ -141,4 +141,38 @@ subtest 'no images: input returned unchanged with zero counts' => sub {
 		'all counts zero');
 };
 
+# Problem bodies captured from real library renders: MathJax, answer inputs, <br>, tables and
+# entities, with imageRow images. Filling re-serialises the DOM, so the bytes outside the added
+# alt attributes are the invariant.
+for my $case (
+	[ 'fixed-image-row.html',     'fixed_filled' ],
+	[ 'generated-image-row.html', 'generated_filled' ],
+	)
+{
+	my ($file, $kind) = @$case;
+	subtest "real render body $file: only the added alts differ, byte for byte" => sub {
+		my $path = __FILE__ =~ s{[^/]+$}{fixtures/alt_text/$file}r;
+		open my $fh, '<:raw', $path or die "$path: $!";
+		my $html = do { local $/; <$fh> };
+		close $fh;
+
+		my @imgs = $html =~ /(<img\b[^>]*>)/g;
+		ok(@imgs > 0, 'fixture carries images');
+		ok(!(grep {/\balt=/} @imgs), 'no image carries an alt before filling');
+
+		my %alt = map { $_ => qq{Stored alt for $_ with <, & and "quotes"} }
+			$html =~ m{/api/resources/(sha256:[0-9a-f]{64})\.}g;
+		my ($out, $counts) = Renderer::AltText::fill_html($html, \%alt);
+		is($counts->{$kind}, scalar @imgs, "every image counted as $kind");
+
+		for my $img (Mojo::DOM->new($out)->find('img')->each) {
+			my ($hash) = ($img->attr('src') // '') =~ m{/api/resources/(sha256:[0-9a-f]{64})\.};
+			is($img->attr('alt'), $hash ? $alt{$hash} : 'Figure for this problem', 'alt reads back as written');
+		}
+
+		(my $stripped = $out) =~ s{(<img\b[^>]*?) alt="[^"]*"}{$1}g;
+		ok($stripped eq $html, 'output minus the added alts is byte-identical to the input');
+	};
+}
+
 done_testing();
