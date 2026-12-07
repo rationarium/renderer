@@ -19,6 +19,7 @@ use Time::HiRes qw(time);
 use WeBWorK::PreTeXt;
 use WeBWorK::HintSolution;
 use Renderer::AltText;
+use Renderer::InlineImages;
 use Renderer::ContentCache;
 use Renderer::Telemetry;
 use Renderer::Render::Subprocess qw(render_in_subprocess);
@@ -187,6 +188,19 @@ async sub problem ($c) {
 				'alt_fill',
 				'pg_hash=' . ($inputs_ref->{pg_hash} // '(none)'),
 				map {"$_=$alt_counts->{$_}"} sort keys %$alt_counts
+			);
+		}
+
+		# Generated images exist only on the host that rendered them, so the
+		# page carries them. Runs after alt fill, which reads the original src.
+		my ($inlined, $img_counts) =
+			Renderer::InlineImages::inline_html($return_object->{text}, "$ENV{RENDER_ROOT}/tmp");
+		$return_object->{text} = $inlined;
+		if (grep {$_} values %$img_counts) {
+			$c->log->info(
+				join ' ', 'inline_img',
+				'pg_hash=' . ($inputs_ref->{pg_hash} // '(none)'),
+				map {"$_=$img_counts->{$_}"} sort keys %$img_counts
 			);
 		}
 	}

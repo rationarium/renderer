@@ -17,7 +17,7 @@ use lib "$ENV{PG_ROOT}/lib";
 
 use WeBWorK::PG;
 use WeBWorK::Utils::Tags;
-use Renderer::Constants   qw( PLATFORM_NAME );
+use Renderer::Constants   qw( PLATFORM_NAME TEMP_URL );
 use Renderer::Util::JWT   qw( mint_jwt );
 use Renderer::Permissions qw( resolve_permissions reveal_state );
 
@@ -273,7 +273,7 @@ sub standaloneRenderer {
 		language                => $inputs_ref->{language} // 'en',
 		templateDirectory       => "$ENV{RENDER_ROOT}/",
 		htmlURL                 => 'pg_files/',
-		tempURL                 => 'pg_files/tmp/',
+		tempURL                 => TEMP_URL,
 		debuggingOptions        => {
 			# WW3-R56: permission half from the resolver (isInstructor-gated). PG
 			# shows each surface only when this AND its caller-controlled request

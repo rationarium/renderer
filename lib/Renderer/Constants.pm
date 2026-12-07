@@ -18,6 +18,7 @@ our @EXPORT_OK = qw(
 	ANSWER_RESPONSE_SUBJECT
 	ANSWER_RESPONSE_DEFAULT_MESSAGE
 	PLATFORM_NAME
+	TEMP_URL
 	OPL_SIGNATURE_HEADER
 	OPL_PUBLICKEY_HEADER
 	OPL_SIGNATURE_HEADER_LEGACY
@@ -227,6 +228,10 @@ use constant ANSWER_RESPONSE_DEFAULT_MESSAGE => 'initial message';
 # consumers (LMS, ADAPT). Distinct from the standaloneRenderer() sub name in
 # WeBWorK::RenderProblem, which is the PG entry-point function.
 use constant PLATFORM_NAME => 'standaloneRenderer';
+
+# PG's tempURL: where generated files under RENDER_ROOT/tmp are served, relative
+# to the page's <base href>. Renderer::InlineImages maps it back to the file.
+use constant TEMP_URL => 'pg_files/tmp/';
 
 # OPL↔renderer Ed25519 request-auth headers. The "X-Telemetry-" prefix is
 # HISTORICAL: these gate OPL-signed cache-invalidation callbacks and audit
