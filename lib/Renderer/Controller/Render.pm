@@ -22,6 +22,7 @@ use Renderer::AltText;
 use Renderer::InlineImages;
 use Renderer::ContentCache;
 use Renderer::Telemetry;
+use Renderer::Permissions        qw(may_show_diagnostics);
 use Renderer::Render::Subprocess qw(render_in_subprocess);
 use Renderer::Render::SourceResolver;
 use Renderer::Render::AnswerURL;
@@ -63,7 +64,12 @@ async sub problem ($c) {
 	my $ww_return_json = await render_in_subprocess(\$problem_contents, $inputs_ref, $log_id, $c->log);
 
 	if (ref $ww_return_json eq 'HASH' && $ww_return_json->{_error}) {
-		return $c->exception($ww_return_json->{_error}{message}, $ww_return_json->{_error}{status});
+		# The cause is logged with RENDER FAILED.
+		my $message =
+			may_show_diagnostics($c->stash('_trust_lane'), $inputs_ref)
+			? $ww_return_json->{_error}{message}
+			: 'This problem could not be displayed.';
+		return $c->exception($message, $ww_return_json->{_error}{status});
 	}
 
 	my $return_object;
@@ -121,7 +127,9 @@ async sub problem ($c) {
 	#   * interaction       — non-instructor only; student-experience signal
 	if ($ENV{CONTENT_ADDRESSED} && $inputs_ref->{pg_hash}) {
 		my $render_ms     = int((time - $render_start) * 1000);
-		my $warning_count = scalar(@{ $return_object->{warning_messages} // [] });
+		# warn() text arrives as one string, WARN_MESSAGE as a list.
+		my $warning_count =
+			scalar(@{ $return_object->{warning_messages} // [] }) + (($return_object->{pg_warnings} // '') =~ /\S/ ? 1 : 0);
 		# Count as 0/1 today; LT-050 can bump to a real count.
 		my $error_count = $return_object->{render_failed} ? 1 : 0;
 

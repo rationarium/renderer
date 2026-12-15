@@ -131,7 +131,7 @@
 			</div>
 		</div>
 		% # PG warning messages (this includes translator warnings but not translator errors).
-		% if ($rh_result->{pg_warnings}) {
+		% if ($showDiagnostics && $rh_result->{pg_warnings}) {
 			<div class="Warnings alert alert-danger p-1">
 				<h3><%= $lh->maketext('Warning messages') %></h3>
 				<ul>
@@ -142,7 +142,7 @@
 			</div>
 		% }
 		% # PG warning messages generated with WARN_message.
-		% if (ref $rh_result->{warning_messages} eq 'ARRAY' && @{ $rh_result->{warning_messages} }) {
+		% if ($showDiagnostics && ref $rh_result->{warning_messages} eq 'ARRAY' && @{ $rh_result->{warning_messages} }) {
 			<div class="Warnings alert alert-danger p-1">
 				<h3><%= $lh->maketext('PG warning messages') %></h3>
 				<ul>
@@ -153,7 +153,7 @@
 			</div>
 		% }
 		% # Translator errors.
-		% if ($rh_result->{flags}{error_flag}) {
+		% if ($showDiagnostics && $rh_result->{flags}{error_flag}) {
 			<div class="Warnings alert alert-danger p-1">
 				<h3>Translator errors</h3>
 				<code><%== $rh_result->{errors} %></code>

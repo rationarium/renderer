@@ -45,7 +45,7 @@ use feature 'signatures';
 no warnings qw(experimental::signatures);
 
 use Exporter qw(import);
-our @EXPORT_OK = qw(resolve_permissions reveal_state);
+our @EXPORT_OK = qw(resolve_permissions reveal_state may_show_diagnostics);
 
 sub resolve_permissions ($inputs_ref) {
 	my $isInstructor = $inputs_ref->{isInstructor} ? 1 : 0;
@@ -106,6 +106,20 @@ sub resolve_permissions ($inputs_ref) {
 		show_answer_group_info => $debugPermission,
 		show_resource_info     => $debugPermission,
 	};
+}
+
+# may_show_diagnostics($lane, $inputs_ref) → 1 if the response may carry PG's
+# warning and error text (LTW-110).
+#
+# On the play lanes the reader is a student, and the text needs the debugging
+# view: the reveal sidecar's `debug` grant, or a signed isInstructor. On every
+# other lane it is sent, and an integrator hides what it wants (hideElements
+# '.Warnings').
+my %PLAY_LANE = map { $_ => 1 } qw(challenge review);
+
+sub may_show_diagnostics ($lane, $inputs_ref) {
+	return 1 unless $PLAY_LANE{ $lane // '' };
+	return ($inputs_ref->{view_problem_debugging_info} // $inputs_ref->{isInstructor}) ? 1 : 0;
 }
 
 # Compute the reveal-reporting fact for the current render: was each of

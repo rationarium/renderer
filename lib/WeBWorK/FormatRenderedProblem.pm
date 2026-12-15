@@ -35,6 +35,18 @@ sub formatRenderedProblem {
 		$renderErrorOccurred = 1;
 	}
 
+	# PG's warning and error text, and its placeholder for a problem that failed,
+	# go to readers who may see them; the log has them either way.
+	my $showDiagnostics = Renderer::Permissions::may_show_diagnostics($c->stash('_trust_lane'), $inputs_ref);
+	if (!$showDiagnostics) {
+		$problemText = '' if $renderErrorOccurred;
+		my @withheld =
+			grep { defined && /\S/ }
+			($rh_result->{pg_warnings}, @{ $rh_result->{warning_messages} // [] }, $rh_result->{errors});
+		$c->log->warn(join "\n", 'PG diagnostics withheld (' . ($inputs_ref->{pg_hash} // 'no pg_hash') . '):', @withheld)
+			if @withheld;
+	}
+
 	# TODO: add configuration to disable these overrides
 	my $SITE_URL        = $inputs_ref->{baseURL} ? Mojo::URL->new($inputs_ref->{baseURL}) : $main::basehref;
 	my $FORM_ACTION_URL = $inputs_ref->{formURL} ? Mojo::URL->new($inputs_ref->{formURL}) : $main::formURL;
@@ -321,6 +333,7 @@ sub formatRenderedProblem {
 		parent_origin          => $parent_origin,
 		trust_lane             => $trust_lane,
 		render_error           => $renderErrorOccurred ? 1 : 0,
+		showDiagnostics        => $showDiagnostics,
 		COURSE_LANG_AND_DIR    => get_lang_and_dir($formLanguage),
 		PROBLEM_LANG_AND_DIR   => $PROBLEM_LANG_AND_DIR,
 		third_party_css        => \@third_party_css,
