@@ -152,10 +152,12 @@ sub process_problem {
 		# and the per-submission submissionJWT (only on submit). These minters
 		# live side-by-side with generateJWTs; they share no state and emit
 		# different shapes (Artifact Shape doc, sibling envelopes).
-		$return_object->{sessionJWT}    = generatePlaySessionJWT($return_object, $inputs_ref);
+		$return_object->{sessionJWT} = generatePlaySessionJWT($return_object, $inputs_ref);
+		# A failed render is not an attempt, so it has no submission to sign. The
+		# play session is navigation across problems and is minted regardless.
 		$return_object->{submissionJWT} = generateSubmissionJWT($return_object, $inputs_ref)
-			if $inputs_ref->{submitAnswers};
-	} elsif ($inputs_ref->{problemJWT} && $inputs_ref->{JWTanswerURL}) {
+			if $inputs_ref->{submitAnswers} && !$return_object->{render_failed};
+	} elsif ($inputs_ref->{problemJWT} && $inputs_ref->{JWTanswerURL} && !$return_object->{render_failed}) {
 		# Caller asked for persistence (provided JWTanswerURL). Mint full
 		# session+answer pair, for instructors and students alike; the
 		# controller-side emission gate decides whether it is POSTed.
@@ -163,7 +165,9 @@ sub process_problem {
 		$return_object->{sessionJWT} = $sessionJWT;
 		$return_object->{answerJWT}  = $answerJWT;
 	}
-	# Else: problemJWT without JWTanswerURL = exploratory self-mint render.
+	# Else, a failed problem-lane render: neither token is minted. Its session
+	# would hold no answers, and would replace the caller's last good one.
+	# Or problemJWT without JWTanswerURL = exploratory self-mint render.
 	# No persistence signal from the caller, so no sessionJWT is minted. The
 	# problemJWT-in-HTML hidden field carries config (incl. isInstructor)
 	# forward across submits.
@@ -325,6 +329,12 @@ sub standaloneRenderer {
 	} else {
 		$ret->{warning_messages} = ['Problem failed during render - no PGcore received.'];
 	}
+	# PG traps most failures and still returns an object, with a score of 0. A
+	# problem that never finished has no PGcore, whether or not PG raised
+	# error_flag (a missing ENDDOCUMENT does not). Everything downstream that
+	# depends on the render having worked reads this one fact.
+	$ret->{render_failed} = ref($pg->{pgcore}) ne 'PGcore' || $pg->{flags}{error_flag} || $pg->{errors} ? 1 : 0;
+
 	$pg->free;
 	return $ret;
 }

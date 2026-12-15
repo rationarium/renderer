@@ -23,10 +23,11 @@ use WeBWorK::VerdictJWT qw(verifyAndFoldVerdict);
 use Renderer::Constants qw(
 	ANSWER_RESPONSE_SUBJECT
 	ANSWER_RESPONSE_DEFAULT_MESSAGE
+	ANSWER_RESPONSE_RENDER_FAILED
 );
 
 use Exporter qw(import);
-our @EXPORT_OK = qw(process post_p encode_status);
+our @EXPORT_OK = qw(process post_p encode_status render_failed_status);
 
 # Dispatcher: pick the right envelope based on what the render produced,
 # POST it, fold any returned verdict, and stash the encoded status onto
@@ -147,6 +148,16 @@ async sub post_p ($c, $url, $body, %opts) {
 # the payload round-trip unmolested.
 sub encode_status ($response) {
 	return encode_json($response);
+}
+
+# The status a submit reports when the problem did not render. Nothing is sent
+# to the answer URL; the embedder reads this as any other unsuccessful post.
+sub render_failed_status () {
+	return encode_status({
+		subject => ANSWER_RESPONSE_SUBJECT,
+		status  => 500,
+		message => ANSWER_RESPONSE_RENDER_FAILED,
+	});
 }
 
 1;

@@ -90,12 +90,18 @@ async sub problem ($c) {
 			$c->log->error('Student submit without upstream JWT — rejecting answer emission.');
 			return $c->exception('Submit requires a problemJWT, challengeJWT, or sessionJWT.', 403);
 		}
-		await Renderer::Render::AnswerURL::process($c, $inputs_ref, $return_object);
+		if ($return_object->{render_failed}) {
+			$c->log->error("Submit not graded: the render failed ($log_id): "
+					. ($return_object->{errors} || 'the problem did not finish'));
+			$return_object->{JWTanswerURLstatus} = Renderer::Render::AnswerURL::render_failed_status();
+		} else {
+			await Renderer::Render::AnswerURL::process($c, $inputs_ref, $return_object);
+		}
 	}
 
 	# log interaction and format the response
 	if ($c->app->config('INTERACTION_LOG')) {
-		my $displayScore = $return_object->{problem_result}{score} // 'err';
+		my $displayScore = $return_object->{render_failed} ? 'err' : $return_object->{problem_result}{score} // 'err';
 
 		$c->logAttempt(
 			$inputs_ref->{sessionID},
@@ -116,11 +122,8 @@ async sub problem ($c) {
 	if ($ENV{CONTENT_ADDRESSED} && $inputs_ref->{pg_hash}) {
 		my $render_ms     = int((time - $render_start) * 1000);
 		my $warning_count = scalar(@{ $return_object->{warning_messages} // [] });
-		# PG's error surface: flags.error_flag is the boolean; $errors is the
-		# blob string. Either signals "this render errored." Count as 0/1 today;
-		# LT-050 can bump to a real count.
-		my $error_count =
-			($return_object->{flags}{error_flag} || $return_object->{errors}) ? 1 : 0;
+		# Count as 0/1 today; LT-050 can bump to a real count.
+		my $error_count = $return_object->{render_failed} ? 1 : 0;
 
 		Renderer::Telemetry::record_render(
 			pg_hash   => $inputs_ref->{pg_hash},
@@ -152,8 +155,8 @@ async sub problem ($c) {
 		}
 
 		# An interaction is an ACT — a graded submit. A reView is not one, so a
-		# static render records none.
-		if ($inputs_ref->{submitAnswers} && !$inputs_ref->{isInstructor} && !$is_static) {
+		# static render records none, and neither does a render that failed.
+		if ($inputs_ref->{submitAnswers} && !$inputs_ref->{isInstructor} && !$is_static && !$error_count) {
 			Renderer::Telemetry::record_interaction(
 				pg_hash => $inputs_ref->{pg_hash},
 				action  => 'submit',

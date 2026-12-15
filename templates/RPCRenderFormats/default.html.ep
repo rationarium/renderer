@@ -40,6 +40,15 @@
 		<div class="row g-0">
 			<div class="col-12 problem">
 				%== $resultSummary
+				% if ($render_error) {
+					<div id="render-failed" class="alert alert-danger" role="alert">
+						% if ($rh_result->{JWTanswerURLstatus}) {
+							<%= $lh->maketext(Renderer::Constants::ANSWER_RESPONSE_RENDER_FAILED) %>
+						% } else {
+							<%= $lh->maketext('This problem could not be displayed.') %>
+						% }
+					</div>
+				% }
 				<%= form_for $FORM_ACTION_URL, id => 'problemMainForm', class => 'problem-main-form',
 					name => 'problemMainForm', method => 'POST', begin %>
 					<div id="problem_body" class="problem-content" <%== $PROBLEM_LANG_AND_DIR %>>

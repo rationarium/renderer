@@ -17,6 +17,7 @@ our @EXPORT_OK = qw(
 	SESSION_STATE_CLAIMS
 	ANSWER_RESPONSE_SUBJECT
 	ANSWER_RESPONSE_DEFAULT_MESSAGE
+	ANSWER_RESPONSE_RENDER_FAILED
 	PLATFORM_NAME
 	TEMP_URL
 	OPL_SIGNATURE_HEADER
@@ -223,6 +224,8 @@ use constant SESSION_STATE_CLAIMS => qw(
 # type; default message is overwritten by the upstream answerURL response.
 use constant ANSWER_RESPONSE_SUBJECT         => 'webwork.result';
 use constant ANSWER_RESPONSE_DEFAULT_MESSAGE => 'initial message';
+use constant ANSWER_RESPONSE_RENDER_FAILED =>
+	'This problem could not be displayed, so your answer was not submitted. Please reload the page and try again.';
 
 # Platform claim on the answerJWT — identifies the renderer to downstream
 # consumers (LMS, ADAPT). Distinct from the standaloneRenderer() sub name in

@@ -30,7 +30,7 @@ sub formatRenderedProblem {
 	my $problemText = $rh_result->{text} // '';
 	$problemText .= $rh_result->{flags}{comment} if ($rh_result->{flags}{comment} && $inputs_ref->{showComments});
 
-	if ($rh_result->{flags}{error_flag}) {
+	if ($rh_result->{render_failed}) {
 		$rh_result->{problem_result}{score} = 0;    # force score to 0 for such errors.
 		$renderErrorOccurred = 1;
 	}
@@ -333,7 +333,7 @@ sub formatRenderedProblem {
 		resultSummary          => $resultSummary,
 		showSummary            => $showSummary,
 		showScoreSummary       => $showScoreSummary,
-		showCheckAnswersButton => $inputs_ref->{hideCheckAnswersButton} ? 0 : 1,
+		showCheckAnswersButton => $inputs_ref->{hideCheckAnswersButton} || $renderErrorOccurred ? 0 : 1,
 		interactLabel          => $interactLabel,
 		showFooter             => $inputs_ref->{showFooter} // 0,
 		pretty_print           => \&pretty_print,
