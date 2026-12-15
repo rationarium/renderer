@@ -6,7 +6,8 @@
 #      so a fresh deploy never serves stale content from a prior format/version.
 #   2. Apply the RSERVE_HOST override to lib/PG/conf/pg_config.yml when set
 #      (was previously inlined in the Dockerfile CMD).
-#   3. exec the passed-in CMD (hypnotoad) so signals propagate cleanly.
+#   3. Clear a stale hypnotoad pid file.
+#   4. exec the passed-in CMD (hypnotoad) so signals propagate cleanly.
 
 set -e
 
@@ -33,5 +34,10 @@ if [ -n "$RSERVE_HOST" ]; then
     echo "[entrypoint] applied RSERVE_HOST override: $RSERVE_HOST"
 fi
 
-# C. Hand off to CMD
+# C. Clear the pid file of a previous run. A host crash or SIGKILL leaves one
+# behind reading "1", the pid this process is about to have. Hypnotoad would take
+# that for a running server, signal it to hot-deploy and exit, in a loop.
+rm -f "${HYPNOTOAD_PID_FILE:-/usr/app/script/hypnotoad.pid}"
+
+# D. Hand off to CMD
 exec "$@"
