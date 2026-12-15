@@ -5,7 +5,7 @@
 #   docker run --rm renderer perl -MModule::Name -e 'print $Module::Name::VERSION'
 # Then update the version numbers here.
 
-requires 'Mojolicious', '== 9.42';
+requires 'Mojolicious', '== 9.55';
 requires 'Statistics::R::IO::Rserve', '== 1.0002';
 requires 'Date::Format', '== 2.24';
 requires 'Future::AsyncAwait', '== 0.71';
